@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from chainsight_web.config import Settings
-from chainsight_web.dependencies import current_user, get_session, get_settings
+from chainsight_web.dependencies import current_user, get_session, get_settings, get_throttle
 from chainsight_web.schemas import Credentials, Registration
 from chainsight_web.security import (
     COOKIE_NAME,
@@ -33,6 +33,7 @@ from chainsight_web.security import (
 )
 from chainsight_web.tables import User
 from chainsight_web.templating import render, set_csrf_cookie
+from chainsight_web.throttle import UNKNOWN_HOST, LoginThrottle
 
 router = APIRouter(tags=["auth"])
 
@@ -44,6 +45,11 @@ AFTER_LOGIN = "/orders"
 
 #: Where a successful administrator sign-in lands.
 AFTER_ADMIN_LOGIN = "/admin"
+
+#: What a throttled visitor is told. It names no account and confirms nothing about
+#: whether one exists — the same sentence is shown to somebody guessing at an address
+#: that was never registered.
+TOO_MANY = "Too many failed sign-in attempts. Try again in {minutes} minute(s)."
 
 
 @router.get("/login")
@@ -59,11 +65,19 @@ def sign_in(
     credentials: Annotated[Credentials, Form()],
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
+    throttle: Annotated[LoginThrottle, Depends(get_throttle)],
 ) -> Response:
+    host = _origin(request)
+    wait = throttle.retry_after(credentials.email, host)
+    if wait:
+        return _too_many(request, "login.html", wait)
+
     account = _authenticate(session, credentials)
     if account is None:
+        throttle.record_failure(credentials.email, host)
         return render(request, "login.html", user=None, error=REJECTED, status_code=400)
 
+    throttle.clear(credentials.email, host)
     return _signed_in(account, settings)
 
 
@@ -91,6 +105,7 @@ def admin_sign_in(
     credentials: Annotated[Credentials, Form()],
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
+    throttle: Annotated[LoginThrottle, Depends(get_throttle)],
 ) -> Response:
     """Authenticate, then check the role that is already on the account.
 
@@ -105,10 +120,21 @@ def admin_sign_in(
     elimination, which accounts are. No cookie is set on that path either, so a refused
     operator leaves with exactly what they arrived with.
     """
+    host = _origin(request)
+    wait = throttle.retry_after(credentials.email, host)
+    if wait:
+        return _too_many(request, "admin_login.html", wait)
+
     account = _authenticate(session, credentials)
     if account is None or not account.is_admin:
+        # A valid operator refused here counts as a failure, exactly as a wrong password
+        # does. Counting only the wrong password would make the limit itself the oracle
+        # this handler spends three paragraphs avoiding: post six times, never be
+        # throttled, and you have learned the credentials were right and the role was not.
+        throttle.record_failure(credentials.email, host)
         return render(request, "admin_login.html", user=None, error=REJECTED, status_code=400)
 
+    throttle.clear(credentials.email, host)
     return _signed_in(account, settings, landing=AFTER_ADMIN_LOGIN)
 
 
@@ -170,6 +196,34 @@ def sign_out() -> Response:
     response = RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie(COOKIE_NAME)
     response.delete_cookie(CSRF_COOKIE)
+    return response
+
+
+def _origin(request: Request) -> str:
+    """Where this request says it came from, or a shared constant when it says nothing.
+
+    Deliberately `request.client.host` and not the `X-Forwarded-For` header. A header is
+    whatever the sender wrote, so trusting one here would let an attacker retire their own
+    window by inventing a new address per request — the throttle would still be running and
+    would no longer be throttling anything.
+    """
+    return request.client.host if request.client else UNKNOWN_HOST
+
+
+def _too_many(request: Request, template: str, wait: int) -> Response:
+    """Refuse the attempt without checking the password, and say when to come back.
+
+    No password is verified on this path, which is half the point: the bcrypt work is the
+    expensive part, and an attempt that will be refused anyway should not buy any of it.
+    """
+    response = render(
+        request,
+        template,
+        user=None,
+        error=TOO_MANY.format(minutes=max(1, -(-wait // 60))),
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+    )
+    response.headers["Retry-After"] = str(wait)
     return response
 
 

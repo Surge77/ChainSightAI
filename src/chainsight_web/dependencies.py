@@ -24,6 +24,7 @@ from chainsight_web.database import session_scope
 from chainsight_web.security import COOKIE_NAME, CSRF_COOKIE, CSRF_FIELD, csrf_matches, read_session
 from chainsight_web.service import ModelService
 from chainsight_web.tables import User
+from chainsight_web.throttle import LoginThrottle
 
 #: Where an anonymous visitor is sent when the page they wanted needs a login.
 LOGIN_PATH = "/login"
@@ -46,6 +47,11 @@ def get_settings(request: Request) -> Settings:
 def get_service(request: Request) -> ModelService:
     service: ModelService = request.app.state.service
     return service
+
+
+def get_throttle(request: Request) -> LoginThrottle:
+    throttle: LoginThrottle = request.app.state.throttle
+    return throttle
 
 
 def get_session(request: Request) -> Iterator[Session]:

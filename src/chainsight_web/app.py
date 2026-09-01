@@ -24,6 +24,7 @@ from chainsight_web.database import build_engine, build_sessions, create_tables
 from chainsight_web.dependencies import verify_csrf
 from chainsight_web.service import ModelService
 from chainsight_web.templating import STATIC_DIR, render
+from chainsight_web.throttle import LoginThrottle
 
 TITLE = "ChainSight"
 
@@ -47,6 +48,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessions = build_sessions(engine)
     app.state.service = ModelService(artefacts=settings.artefacts)
+    # One throttle for the process, so the two sign-in doors share a window rather than
+    # offering five guesses each.
+    app.state.throttle = LoginThrottle()
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.include_router(routes_auth.router)
