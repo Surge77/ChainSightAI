@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
 {% block title %}Order #{{ order.id }} — ChainSight{% endblock %}
 
 {% block content %}
@@ -8,8 +9,18 @@
     <div class="card"><p class="error">This order has no prediction yet.</p></div>
   {% else %}
     <div class="card">
-      <p class="priority priority-{{ prediction.priority }}">{{ prediction.priority }}</p>
-      <p style="font-size:1.15rem;margin:0.2rem 0 0">{{ prediction.recommendation }}</p>
+      <p style="margin:0"><span class="priority priority-{{ prediction.priority }}">{{ prediction.priority }}</span></p>
+      <p style="font-size:1.15rem;margin:0.5rem 0 0">{{ prediction.recommendation }}</p>
+      {# The reading, drawn on its interval. The threshold tick is where the cost model
+         says intervening starts to pay; everything else on this page hangs off it. #}
+      <div class="gauge-hero">
+        {{ ui.gauge(prediction.probability, prediction.threshold) }}
+        <div class="gauge-scale" style="--t: {{ "%.4f"|format(prediction.threshold) }}">
+          <span>0</span>
+          <span class="threshold">threshold {{ "%.4f"|format(prediction.threshold) }}</span>
+          <span>1</span>
+        </div>
+      </div>
       <p class="figure-note">
         Scored by {{ prediction.model_name }}, registry version {{ prediction.model_version }},
         on {{ prediction.created_at.strftime("%Y-%m-%d %H:%M") }} UTC. The numbers below are the

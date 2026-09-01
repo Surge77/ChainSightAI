@@ -31,6 +31,19 @@
   </p>
 {% endmacro %}
 
+{# The signature instrument: a probability drawn on the interval it lives on, with the
+   threshold as a tick. The fill only turns signal-orange past the tick, so the decision
+   rule — flagged or not — is visible before the number is read. #}
+{% macro gauge(probability, threshold) %}
+  <span class="gauge{% if probability >= threshold %} over{% endif %}"
+        style="--p: {{ "%.4f"|format(probability) }}; --t: {{ "%.4f"|format(threshold) }}"
+        role="img"
+        aria-label="{{ "%.1f%%"|format(probability * 100) }} risk against a threshold of {{ "%.4f"|format(threshold) }}">
+    <span class="gauge-fill"></span>
+    <span class="gauge-tick"></span>
+  </span>
+{% endmacro %}
+
 {% macro scores_cells(scores) %}
   {% for key in ["roc auc", "avg precision", "f1", "accuracy"] %}
     <td class="number">

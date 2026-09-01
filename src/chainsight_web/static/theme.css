@@ -1,0 +1,195 @@
+/* The instrument's ground: tokens, type, and the three bands every page shares.
+
+   The design premise is a piece of calibration paper. The page sits on a faint metric
+   grid, every number is set in a mono face the way an instrument engraves its dial, and
+   colour is reserved for exactly one thing: where a probability stands against the
+   threshold. A console that colours everything teaches an operator to ignore colour.
+
+   Components — cards, tables, the gauge, forms — live in `chainsight.css`. */
+
+:root {
+  --paper: #eceff3;
+  --card: #ffffff;
+  --ink: #18202b;
+  --muted: #5a6577;
+  --rule: #d3dae3;
+  --grid-line: rgba(24, 32, 43, 0.05);
+
+  /* Semantic colour. `--signal` is the threshold's colour: a probability past it, a count
+     of flagged orders, the tick on the gauge. Nothing decorative may use it. */
+  --signal: #e8590c;
+  --critical: #c1121f;
+  --high: #e8590c;
+  --monitor: #38618c;
+  --low: #67717f;
+
+  --focus: #e8590c;
+
+  --display: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* One measure, one gutter, one grid pitch. The masthead, the banner, the content and
+     the footer all read from these, so the page has one left edge, not one per band. */
+  --measure: 64rem;
+  --gutter: 1.25rem;
+  --pitch: 26px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10151c;
+    --card: #171e28;
+    --ink: #e2e8f1;
+    --muted: #8b97a8;
+    --rule: #2a3442;
+    --grid-line: rgba(226, 232, 241, 0.04);
+
+    --signal: #ff8a3d;
+    --critical: #ff6b6b;
+    --high: #ff8a3d;
+    --monitor: #7ea8d8;
+    --low: #8b97a8;
+
+    --focus: #ff8a3d;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 15.5px/1.6 var(--body);
+  /* The calibration grid. Two hairline gradients on the page itself rather than an image,
+     so it costs no request and recolours with the theme. Faint enough to read as paper
+     texture; the cards sit on top of it as clean plates. */
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / var(--pitch) var(--pitch),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / var(--pitch) var(--pitch),
+    var(--paper);
+}
+
+.bar { max-width: var(--measure); margin: 0 auto; padding-inline: var(--gutter); }
+
+main {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 1.75rem var(--gutter) 4rem;
+}
+
+/* ---- Type ------------------------------------------------------------------------- */
+
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+h1 { font-size: clamp(1.6rem, 3.5vw, 2rem); margin: 0 0 0.4rem; }
+h2 { font-size: 1.15rem; margin: 2.25rem 0 0.6rem; }
+.lede { color: var(--muted); margin: 0 0 1.5rem; max-width: 46rem; }
+
+/* Instrument labels: everything that names a number is engraved in mono caps. One class,
+   used by figure labels, table headers and chips, so the dial reads as one voice. */
+.etch {
+  font: 500 0.72rem/1.4 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+
+/* ---- Masthead --------------------------------------------------------------------- */
+
+.masthead {
+  background: var(--card);
+  border-bottom: 2px solid var(--ink);
+}
+.masthead .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0.9rem;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: var(--ink);
+}
+.wordmark span {
+  font: 600 1.3rem/1 var(--display);
+  letter-spacing: -0.02em;
+}
+/* Sized in `em` so the mark tracks the wordmark if the type size ever changes; the SVG
+   keeps width/height attributes so a missing stylesheet cannot render it at 300x150. */
+.mark { width: 1.5em; height: 1.5em; flex: none; }
+
+.tagline {
+  font: 500 0.68rem/1.3 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-left: 1px solid var(--rule);
+  padding-left: 0.75rem;
+  margin-left: -0.6rem;
+}
+
+nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; align-items: baseline; }
+nav a, .link {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.92rem;
+  border-bottom: 2px solid transparent;
+  padding-bottom: 1px;
+}
+nav a:hover, .link:hover { border-bottom-color: var(--ink); }
+.inline { display: inline; }
+button.link { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 0 1px; font: inherit; font-size: 0.92rem; cursor: pointer; }
+
+/* ---- The simulation banner -------------------------------------------------------- */
+
+/* A stamped tag, not an apology. The one thing this page says before anything else is
+   that it observes no real shipments, so it is set in the instrument's own labelling
+   voice rather than hidden in small grey text. */
+.disclaimer { border-bottom: 1px solid var(--rule); }
+.disclaimer p {
+  margin-block: 0;
+  padding-block: 0.45rem;
+  color: var(--muted);
+  font: 400 0.78rem/1.5 var(--mono);
+}
+.disclaimer .stamp {
+  color: var(--signal);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  margin-right: 0.6rem;
+}
+
+/* ---- Footer ------------------------------------------------------------------------ */
+
+footer {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 1.25rem var(--gutter) 2rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font: 400 0.78rem/1.7 var(--mono);
+  display: grid;
+  gap: 0.2rem;
+}
+
+body:has(.auth) footer { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

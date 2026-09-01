@@ -7,6 +7,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}ChainSight{% endblock %}</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='/favicon.svg') }}" />
+    {# The faces of the instrument: a geometric display for headings, IBM Plex for body and
+       for every number. The stacks in `theme.css` hold the page together if these never
+       arrive. #}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="{{ url_for('static', path='/theme.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', path='/chainsight.css') }}" />
   </head>
   <body>
@@ -29,6 +37,7 @@
           </svg>
           <span>ChainSight</span>
         </a>
+        <span class="tagline">Pre-dispatch risk console</span>
         <nav>
           {% if user %}
             <a href="/orders">Orders</a>
@@ -53,8 +62,8 @@
 
     <div class="disclaimer">
       <p class="bar">
-        A production-shaped application on a historical benchmark dataset. It observes no real
-        shipments and predicts nothing that is actually in transit.
+        <span class="stamp">Simulation</span>A production-shaped application on a historical
+        benchmark dataset. It observes no real shipments and predicts nothing in transit.
       </p>
     </div>
 

@@ -1,250 +1,232 @@
-/* One stylesheet, no framework.
+/* Components: the plates that sit on the calibration paper, and the gauge.
 
-   The palette is deliberately quiet. A control tower that renders every number in a
-   different colour teaches an operator to ignore colour, and the only thing that should
-   carry colour here is priority -- which is the one signal the page exists to convey. */
+   Tokens, type and the page bands live in `theme.css`. Everything here reads from those
+   tokens, so the two files cannot disagree about a colour. */
 
-:root {
-  --ink: #16191d;
-  --paper: #f7f7f5;
-  --card: #ffffff;
-  --rule: #dcdcd6;
-  --muted: #63676d;
-  --accent: #1f4e79;
-
-  --critical: #9b2226;
-  --high: #bb6b00;
-  --monitor: #40618a;
-  --low: #5c6670;
-
-  /* One measure and one gutter for the whole page. The masthead, the disclaimer, the
-     content and the footer all read from these, so there is exactly one left edge on
-     screen rather than one per band. */
-  --measure: 62rem;
-  --gutter: 1.25rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #e7e7e3;
-    --paper: #16181b;
-    --card: #1e2126;
-    --rule: #33383f;
-    --muted: #9aa0a8;
-    --accent: #7fb0e0;
-
-    --critical: #f07a7e;
-    --high: #e0a044;
-    --monitor: #8fb4e0;
-    --low: #9aa0a8;
-  }
-}
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 16px/1.55 "Charter", "Iowan Old Style", Georgia, serif;
-}
-
-/* The shared column. `.bar` puts a full-width band's contents on the same edge. */
-.bar { max-width: var(--measure); margin: 0 auto; padding-inline: var(--gutter); }
-
-main {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: 1.5rem var(--gutter) 4rem;
-}
-
-.masthead {
-  border-bottom: 1px solid var(--rule);
-  background: var(--card);
-}
-.masthead .bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 1rem;
-}
-
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  color: var(--ink);
-}
-/* Sized in `em` so the mark tracks the wordmark if the type size ever changes. The SVG
-   also carries width/height attributes: without them a stylesheet that has not arrived yet
-   leaves the browser to use an SVG's 300x150 default, which is a logo the size of a card. */
-.mark { width: 1.5em; height: 1.5em; flex: none; }
-nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; }
-nav a, .link { color: var(--accent); text-decoration: none; }
-nav a:hover, .link:hover { text-decoration: underline; }
-.inline { display: inline; }
-button.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
-
-.disclaimer {
-  border-bottom: 1px solid var(--rule);
-}
-.disclaimer p {
-  /* `margin-block`, not `margin`. The shorthand would reset the `margin-inline: auto` that
-     `.bar` uses to centre this text on the same edge as everything else, and the banner
-     would sit flush to the window while the page sat in the middle. */
-  margin-block: 0;
-  padding-block: 0.5rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
-h1 { font-size: 1.7rem; margin: 0 0 0.35rem; }
-h2 { font-size: 1.2rem; margin: 2rem 0 0.5rem; }
-.lede { color: var(--muted); margin: 0 0 1.5rem; }
+/* ---- Cards ------------------------------------------------------------------------- */
 
 .card {
   background: var(--card);
   border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 1.1rem 1.25rem;
+  border-radius: 8px;
+  padding: 1.15rem 1.3rem;
   margin-bottom: 1.25rem;
 }
 
 .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
 
-.figure { font: 600 1.9rem/1.1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-.figure-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.figure-note { color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem; }
+/* A figure is a reading off the instrument: mono, large, labelled in the etch voice. */
+.figure { font: 600 1.9rem/1.1 var(--mono); letter-spacing: -0.02em; }
+.figure-label {
+  font: 500 0.72rem/1.4 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.figure-note { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+
+/* An empty state is an invitation, drawn as the tear-line on a manifest with nothing on
+   it yet — the one dashed border in the design, so it always means "nothing here". */
+.card:has(> p:only-child a) { border-style: dashed; }
+
+/* ---- Tables ------------------------------------------------------------------------ */
 
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--rule); }
-th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
-td.number, th.number { text-align: right; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--rule); }
+th {
+  font: 500 0.72rem/1.4 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+td.number, th.number { text-align: right; font-family: var(--mono); font-size: 0.88rem; }
+tbody tr:hover { background: color-mix(in srgb, var(--rule) 30%, transparent); }
 .scroll { overflow-x: auto; }
 
-.priority { font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.8rem; }
+/* ---- Priority chips ---------------------------------------------------------------- */
+
+/* A stamped chip rather than coloured text: the border and the dot carry the class, the
+   ink stays legible, and four of them in a column read as a keyed legend. */
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font: 600 0.72rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3em 0.6em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.priority::before { content: ""; width: 0.5em; height: 0.5em; border-radius: 50%; background: currentColor; }
 .priority-critical { color: var(--critical); }
 .priority-high { color: var(--high); }
 .priority-monitor { color: var(--monitor); }
 .priority-low { color: var(--low); }
 
-form.stack { display: grid; gap: 0.9rem; max-width: 34rem; }
+/* ---- The gauge ---------------------------------------------------------------------- */
+
+/* The signature instrument. A probability drawn against the interval it lives on, with
+   the live threshold as a tick — so "62% risk" is never a bare number, it is a position
+   relative to the one line this project derives from costs instead of assuming at a half.
+   Set `--p` and `--t` inline; the fill only turns signal-orange past the tick, which is
+   the decision rule made visible. */
+
+.gauge {
+  --p: 0;
+  --t: 0.5;
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  height: 6px;
+  min-width: 6rem;
+  border-radius: 3px;
+  background: var(--rule);
+}
+.gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--p) * 100%);
+  border-radius: 3px;
+  background: var(--monitor);
+  animation: sweep 0.5s ease-out;
+  transform-origin: left;
+}
+.gauge.over .gauge-fill { background: var(--signal); }
+.gauge-tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: calc(var(--t) * 100%);
+  width: 2px;
+  background: var(--ink);
+}
+@keyframes sweep { from { transform: scaleX(0); } }
+
+/* Table variant: the number and its position, one glance. */
+.risk { display: flex; align-items: center; gap: 0.6rem; justify-content: flex-end; }
+.risk .gauge { width: 7rem; flex: none; }
+
+/* Hero variant on the report page: taller, with the interval's ends and the threshold
+   engraved beneath it. */
+.gauge-hero { margin: 1rem 0 0.35rem; }
+.gauge-hero .gauge { display: block; width: 100%; height: 10px; border-radius: 5px; }
+.gauge-hero .gauge-tick { top: -5px; bottom: -5px; }
+.gauge-scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  font: 500 0.7rem/1.4 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 0.45rem;
+}
+/* Under the tick it names, not centred under the bar — a scale label that floats away
+   from its mark is a dial nobody calibrated. Clamped so a threshold near either end
+   cannot push the label off the card. */
+.gauge-scale .threshold {
+  position: absolute;
+  left: clamp(4rem, calc(var(--t, 0.5) * 100%), calc(100% - 4rem));
+  transform: translateX(-50%);
+  color: var(--signal);
+  font-weight: 600;
+}
+
+/* ---- Forms ------------------------------------------------------------------------- */
+
+form.stack { display: grid; gap: 0.95rem; max-width: 34rem; }
 form.wide { max-width: none; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-/* `align-content: start` keeps the input at the top of its grid cell. Without it a label
-   whose caption runs to two lines stretches its row, and the input beside it floats down
-   to the bottom -- which reads as a misaligned form rather than as a longer caption. */
-label { display: grid; gap: 0.25rem; font-size: 0.9rem; align-content: start; }
+label {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+  font: 500 0.72rem/1.4 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 input, select {
-  font: inherit;
-  padding: 0.45rem 0.55rem;
+  font: 400 0.95rem/1.4 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+  padding: 0.5rem 0.6rem;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper);
-  color: var(--ink);
 }
+input:focus-visible, select:focus-visible { outline-offset: 0; }
+
 button.primary {
-  font: inherit;
-  padding: 0.5rem 1.1rem;
-  border: 1px solid var(--accent);
+  font: 600 0.9rem/1.2 var(--body);
+  padding: 0.6rem 1.3rem;
+  border: 1px solid var(--ink);
   border-radius: 4px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--ink);
+  color: var(--paper);
   cursor: pointer;
 }
-button.secondary { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--rule); border-radius: 4px; background: var(--card); color: var(--ink); cursor: pointer; }
+button.primary:hover { background: color-mix(in srgb, var(--ink) 88%, var(--paper)); }
+button.secondary {
+  font: 500 0.88rem/1.2 var(--body);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
 .actions { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.caption { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
+/* A caption inside a label is a sentence, not an engraving: undo the label's caps. */
+label .caption {
+  font: 400 0.82rem/1.5 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+}
 
-.auth {
-  max-width: 25rem;
-  margin: clamp(1.5rem, 6vh, 4rem) auto 0;
-}
-.auth h1,
-.auth .lede {
-  text-align: center;
-}
-.auth .lede {
-  margin-bottom: 1.25rem;
-}
-.auth form.stack {
-  max-width: none;
-  gap: 1rem;
-}
-.auth .actions {
-  justify-content: space-between;
-  margin-top: 0.25rem;
-}
-.auth .actions button.primary {
-  flex: 1;
-}
-.auth-aside {
-  margin: 1.25rem 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-  text-align: center;
-}
-.auth-aside code {
-  font-size: 0.95em;
-  word-break: break-word;
-}
-/* The badge is the only thing that distinguishes the two doors at a glance. It is a label
-   rather than a different colour scheme: two auth pages that look like different products
-   invite somebody to wonder which one is the real one. */
+/* ---- Auth -------------------------------------------------------------------------- */
+
+.auth { max-width: 25rem; margin: clamp(1.5rem, 6vh, 4rem) auto 0; }
+.auth h1, .auth .lede { text-align: center; }
+.auth .lede { margin-bottom: 1.25rem; }
+.auth form.stack { max-width: none; gap: 1rem; }
+.auth .actions { justify-content: space-between; margin-top: 0.25rem; }
+.auth .actions button.primary { flex: 1; }
+.auth-aside { margin: 1.25rem 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
+.auth-aside code { font-size: 0.95em; word-break: break-word; }
+/* A label, not a different colour scheme: two doors that look like two products invite
+   somebody to wonder which one is real. */
 .auth-badge {
   margin: 0 0 0.35rem;
   text-align: center;
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
+  color: var(--signal);
+  font: 600 0.72rem/1.4 var(--mono);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-.issued {
-  border-color: var(--accent);
-}
-/* Monospace and large, because this is read off a screen and typed into another one, and
-   the difference between l and 1 has to be visible. */
+.issued { border-color: var(--signal); }
+/* Large and mono: read off one screen, typed into another, so l and 1 must differ. */
 .issued-password {
-  font: 700 1.35rem/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 700 1.35rem/1.3 var(--mono);
   margin: 0.25rem 0 0;
   word-break: break-all;
   user-select: all;
 }
 
+/* ---- Messages ---------------------------------------------------------------------- */
+
 .error, .notice {
   padding: 0.7rem 0.9rem;
   border-radius: 4px;
   border: 1px solid var(--rule);
+  border-left-width: 4px;
   margin: 0 0 1.25rem;
+  background: var(--card);
 }
 .error { border-color: var(--critical); color: var(--critical); }
-.notice { border-color: var(--accent); color: var(--accent); }
+.notice { border-color: var(--monitor); color: var(--ink); }
 
 .chart { max-width: 100%; }
-.caption { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
-
-footer {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: 1.25rem var(--gutter);
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
-  font-size: 0.82rem;
-  display: grid;
-  gap: 0.2rem;
-}
-
-/* The auth pages are a 25rem column with everything in it centred; a left-aligned footer
-   under that reads as a second, unrelated page. Keyed off `.auth` rather than a body class
-   so the four doors — sign in, register, change password, control tower — stay in one rule
-   and a fifth one cannot forget to opt in. */
-body:has(.auth) footer {
-  text-align: center;
-}

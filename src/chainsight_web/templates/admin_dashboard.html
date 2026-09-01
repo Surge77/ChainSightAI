@@ -94,6 +94,10 @@
     // The y-axis is pinned to [0, 1] on both charts. Letting Chart.js autoscale would crop
     // it to the data and make a five-point spread look like a cliff, which is the exact
     // misreading this dashboard is written to avoid.
+    // The bars take the theme's own steel blue, so the charts recolour with the theme
+    // instead of carrying a hex the stylesheet stopped believing in.
+    const barColour = getComputedStyle(document.documentElement)
+      .getPropertyValue("--monitor").trim() || "#38618c";
     const bar = (id, labels, values) => {
       const canvas = document.getElementById(id);
       if (!canvas || labels.length === 0) return;
@@ -101,7 +105,7 @@
         type: "bar",
         data: {
           labels,
-          datasets: [{ label: "mean predicted risk", data: values, backgroundColor: "#40618a" }],
+          datasets: [{ label: "mean predicted risk", data: values, backgroundColor: barColour }],
         },
         options: {
           indexAxis: "y",
