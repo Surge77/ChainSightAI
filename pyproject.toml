@@ -52,6 +52,13 @@ web = [
     "bcrypt==5.0.0",
     "itsdangerous==2.2.0",
 ]
+# Separate from `web` for the same reason `web` is separate from the core: somebody running
+# this on the SQLite default should not have to install a Postgres driver to do it. The
+# deployed image installs both, because a container filesystem is thrown away on rebuild and
+# a database that lives on one is a database that loses every account on the next push.
+postgres = [
+    "psycopg[binary]==3.3.5",
+]
 dev = [
     "ruff==0.16.4",
     "pyright==1.1.411",

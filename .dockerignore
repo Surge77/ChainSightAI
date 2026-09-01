@@ -1,0 +1,47 @@
+# The build needs `pyproject.toml`, `README.md`, `src/` and one script. Everything else is
+# either large, secret, or reproducible, and sending it to the daemon only slows the build.
+
+# 92 MB of dataset that is not ours to redistribute, and never reaches the image.
+data/
+
+# The model arrives verified over the network during the build, not from the host, so a
+# stale local copy cannot be shipped by accident.
+artifacts/
+dist/
+*.joblib
+
+# Local state and local secrets.
+*.db
+*.sqlite3
+.env
+.env.*
+.runtime-secret
+*.pem
+*.key
+*.pfx
+
+.git/
+.github/
+.venv/
+venv/
+tests/
+docs/
+notebooks/
+scripts/
+!scripts/fetch_artefacts.py
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+.playwright-mcp/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,61 @@
+# A free Hugging Face Space sleeps after about 48 hours with no visitors. One request a day
+# keeps it awake with a wide margin, which matters because GitHub runs scheduled workflows
+# late under load and a job aimed at the deadline would sometimes miss it.
+#
+# `/login` on purpose: it renders a template, touches no model, and opens no database
+# connection beyond the one every request opens. Pinging a prediction route would wake the
+# Space by doing work nobody asked for.
+#
+# Set the repository variable `SPACE_URL` (Settings -> Secrets and variables -> Actions ->
+# Variables) to the Space root, with no trailing slash. Without it this job says so and
+# exits green, so a fork does not fail a workflow it was never going to use.
+#
+# GitHub disables scheduled workflows in a repository with no activity for 60 days. If the
+# Space starts sleeping, check that this workflow is still enabled before checking anything
+# else.
+name: Keep the Space awake
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: ping the Space
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping
+        env:
+          SPACE_URL: ${{ vars.SPACE_URL }}
+        run: |
+          set -u
+          if [ -z "${SPACE_URL}" ]; then
+            echo "No SPACE_URL repository variable is set; there is nothing to ping."
+            exit 0
+          fi
+
+          # A sleeping Space takes a while to build its container back up, so the first
+          # attempt is expected to be slow and is allowed to be the one that fails.
+          for attempt in 1 2 3; do
+            code="$(curl --silent --show-error --location \
+                         --max-time 120 \
+                         --output /dev/null \
+                         --write-out '%{http_code}' \
+                         "${SPACE_URL}/login")" || code="000"
+            echo "attempt ${attempt}: HTTP ${code}"
+            case "${code}" in
+              2*|3*) exit 0 ;;
+            esac
+            sleep 30
+          done
+
+          echo "The Space did not answer after three attempts."
+          exit 1
